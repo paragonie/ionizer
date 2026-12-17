@@ -14,7 +14,9 @@ class CreditCardNumberFilter extends StringFilter
 {
     public function __construct()
     {
-        $this->addCallback([__CLASS__, 'validateCreditCardNumber']);
+        $this->addCallback(
+            static fn(?string $input): ?string => $input === null ? null : self::validateCreditCardNumber($input)
+        );
     }
 
     /**

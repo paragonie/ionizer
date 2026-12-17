@@ -5,20 +5,28 @@ namespace ParagonIE\Ionizer\Test;
 use ParagonIE\Ionizer\Filter\{
     BoolFilter,
     FloatFilter,
+    IntArrayFilter,
     IntFilter,
+    Special\CreditCardNumberFilter,
+    StrictArrayFilter,
+    StringArrayFilter,
     StringFilter
 };
 use Error;
 use ParagonIE\Ionizer\InvalidDataException;
 use ParagonIE\Ionizer\GeneralFilterContainer;
+use ParagonIE\Ionizer\InputFilter;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Class FilterTest
  */
+#[CoversClass(InputFilter::class)]
 #[CoversClass(BoolFilter::class)]
 #[CoversClass(IntFilter::class)]
 #[CoversClass(FloatFilter::class)]
@@ -294,6 +302,89 @@ class FilterTest extends TestCase
             ['test1' => 'abcdef'],
             $after
         );
+    }
+
+    public static function requiredFields(): iterable
+    {
+        yield 'string' => [new StringFilter(), ''];
+        yield 'integer' => [new IntFilter(), 0];
+        yield 'float' => [new FloatFilter(), 0.0];
+        yield 'boolean' => [new BoolFilter(), false];
+        yield 'string array' => [new StringArrayFilter(), []];
+        yield 'integer array' => [new IntArrayFilter(), []];
+        yield 'strict array' => [new StrictArrayFilter('int', 'string'), []];
+    }
+
+    #[DataProvider('requiredFields')]
+    public function testRequiredDistinguishesMissingFromPresent(InputFilter $filter, mixed $value): void
+    {
+        $this->assertSame($value, $filter->process(null));
+
+        $filter->addCallback([InputFilter::class, 'required']);
+        $container = new GeneralFilterContainer();
+        $container->addFilter('field', $filter);
+        $this->assertSame(['field' => $value], $container(['field' => $value]));
+
+        $this->expectException(InvalidDataException::class);
+        $container([]);
+    }
+
+    public function testRequiredRejectsOutOfRangeInteger(): void
+    {
+        $filter = (new IntFilter())
+            ->setMinimumValue(1)
+            ->addCallback([InputFilter::class, 'required']);
+
+        $this->expectException(InvalidDataException::class);
+        $filter->process(0);
+    }
+
+    #[TestWith([''])]
+    #[TestWith([null])]
+    public function testNonEmptyRejectsEmptyOrMissingString(?string $value): void
+    {
+        $filter = (new StringFilter())->addCallback([StringFilter::class, 'nonEmpty']);
+
+        $this->expectException(InvalidDataException::class);
+        $filter->process($value);
+    }
+
+    public function testCallbacksPreserveStringZero(): void
+    {
+        $filter = (new StringFilter())->setDefault('fallback');
+        $this->assertSame('fallback', $filter->process(null));
+        $this->assertSame('0', $filter->process('0'));
+
+        $filter->addCallback([StringFilter::class, 'nonEmpty'])
+            ->addCallback(static fn(string $value): string => 'code-' . $value);
+        $this->assertSame('code-0', $filter->process('0'));
+    }
+
+    public function testRequiredSeesNullReturnedByPreviousCallback(): void
+    {
+        $filter = (new StringFilter())
+            ->addCallback(static fn(string $value): ?string => null)
+            ->addCallback([InputFilter::class, 'required']);
+
+        $this->expectException(InvalidDataException::class);
+        $filter->process('input');
+    }
+
+    public function testRequiredCardNumberRejectsMissingInput(): void
+    {
+        $filter = new CreditCardNumberFilter();
+        $this->assertSame('', $filter->process(null));
+
+        $filter->addCallback([InputFilter::class, 'required']);
+        $this->expectException(InvalidDataException::class);
+        $filter->process(null);
+    }
+
+    public function testOptionalIntegerArrayUsesElementDefaultOnlyForElements(): void
+    {
+        $filter = (new IntArrayFilter())->setDefault(7);
+        $this->assertSame([], $filter->process(null));
+        $this->assertSame([7], $filter->process([null]));
     }
 
     public function testSecondInstanceValidatorRuns(): void

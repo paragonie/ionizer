@@ -15,7 +15,7 @@ class InputFilter implements FilterInterface
     /**
      * @var string|int|float|bool|array|null
      */
-    protected mixed $default;
+    protected mixed $default = null;
 
     protected string $type = '';
 
@@ -47,7 +47,7 @@ class InputFilter implements FilterInterface
     }
 
     /**
-     * Throw an InvalidDataException is this field is not defined/populated.
+     * Throw an InvalidDataException if the field value is null.
      * Use in a callback.
      *
      * $filter->addCallback([InputFilter::class, 'required']);
@@ -77,7 +77,7 @@ class InputFilter implements FilterInterface
     }
 
     /**
-     * Add a callback to this filter (supports more than one)
+     * Register a callback to run before the default is applied. It may receive null.
      *
      * @param callable $func
      * @return FilterInterface
@@ -119,7 +119,7 @@ class InputFilter implements FilterInterface
         $data = $this->applyThisCallbacks($data, 0);
         if ($data === null) {
             /** @var string|int|float|bool|array|null $data */
-            $data = $this->default;
+            $data = $this->getDefaultValue();
         }
 
         // For type strictness:
@@ -144,6 +144,11 @@ class InputFilter implements FilterInterface
         }
     }
 
+    protected function getDefaultValue(): mixed
+    {
+        return $this->type === 'bool' ? false : $this->default;
+    }
+
     /**
      * Apply all of the callbacks for this filter.
      *
@@ -154,14 +159,8 @@ class InputFilter implements FilterInterface
      */
     public function applyCallbacks($data = null, int $offset = 0)
     {
-        if (empty($data)) {
-            if ($this->type === 'bool') {
-                return false;
-            }
-            return $this->default;
-        }
         if ($offset >= \count($this->callbacks)) {
-            return $data;
+            return $data ?? $this->getDefaultValue();
         }
         $func = $this->callbacks[$offset];
         /** @var string|int|float|bool|array|null $data */

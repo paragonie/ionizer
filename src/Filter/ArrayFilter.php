@@ -8,7 +8,6 @@ use ParagonIE\Ionizer\InvalidDataException;
 use ReturnTypeWillChange;
 use TypeError;
 use function is_array;
-use function is_null;
 use function sprintf;
 
 /**
@@ -35,6 +34,12 @@ class ArrayFilter extends InputFilter
         return $this;
     }
 
+    protected function getDefaultValue(): array
+    {
+        // Numeric array filters use a scalar default for individual elements.
+        return is_array($this->default) ? $this->default : [];
+    }
+
     /**
      * Process data using the filter rules.
      *
@@ -46,16 +51,12 @@ class ArrayFilter extends InputFilter
     #[ReturnTypeWillChange]
     public function process(mixed $data = null): array
     {
-        if (is_array($data)) {
-            $data = (array) $data;
-        } elseif (is_null($data)) {
-            $data = [];
-        } else {
+        if ($data !== null && !is_array($data)) {
             throw new TypeError(
                 sprintf('Expected an array (%s).', $this->index)
             );
         }
-        if (!is_null($this->indexPolicy)) {
+        if ($data !== null && $this->indexPolicy !== null) {
             $keys = array_keys($data);
             foreach ($keys as $arrayKey) {
                 if (!$this->indexPolicy->indexIsValid($arrayKey)) {

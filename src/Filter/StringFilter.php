@@ -36,13 +36,13 @@ class StringFilter extends InputFilter
     protected string $type = 'string';
 
     /**
-     * @param string $input
+     * @param string|null $input
      * @return string
      * @throws InvalidDataException
      */
-    public static function nonEmpty(string $input): string
+    public static function nonEmpty(?string $input): string
     {
-        if (Binary::safeStrlen($input) < 1) {
+        if ($input === null || Binary::safeStrlen($input) < 1) {
             throw new InvalidDataException('String cannot be empty');
         }
         return $input;

@@ -46,7 +46,7 @@ class StrictArrayFilter extends ArrayFilter implements FilterInterface
     {
         if ($offset === 0) {
             if (is_null($data)) {
-                return parent::applyCallbacks([], 0);
+                return parent::applyCallbacks($data, 0);
             } elseif (!is_array($data)) {
                 throw new TypeError(
                     sprintf('Expected an array (%s).', $this->index)

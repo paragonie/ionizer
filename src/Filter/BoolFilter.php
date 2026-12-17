@@ -42,7 +42,7 @@ class BoolFilter extends InputFilter
                 sprintf('Unexpected array for boolean filter (%s).', $this->index)
             );
         }
-        return (bool) parent::process(!empty($data));
+        return (bool) parent::process($data === null ? null : (bool) $data);
     }
 
     /**
