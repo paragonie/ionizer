@@ -94,7 +94,8 @@ try {
 
 ### `StringFilter`
 
-The `StringFilter` is used to validate a string. You can set a regex pattern to validate against.
+`StringFilter::setPattern()` uses PHP's regular expression syntax. To validate the entire string,
+use `\A` and `\z` as anchors. The `$` anchor also matches before a final newline.
 
 **Example:**
 ```php
@@ -105,7 +106,7 @@ use ParagonIE\Ionizer\Filter\StringFilter;
 $ic = new GeneralFilterContainer();
 $ic->addFilter(
     'username',
-    (new StringFilter())->setPattern('^[A-Za-z0-9_\-]{3,24}$')
+    (new StringFilter())->setPattern('\A[A-Za-z0-9_\-]{3,24}\z')
 );
 
 $input = ['username' => 'my_valid_username'];
@@ -113,8 +114,8 @@ $invalid = ['username' => 'invalid-username!'];
 
 try {
     $valid = $ic($input); // OK
-    $ic($invalid); // Throws TypeError
-} catch (\TypeError $ex) {
+    $ic($invalid); // Throws InvalidDataException
+} catch (\ParagonIE\Ionizer\InvalidDataException|\TypeError $ex) {
     // Handle error
 }
 ```

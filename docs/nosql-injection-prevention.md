@@ -58,7 +58,7 @@ $filterContainer = new GeneralFilterContainer();
 $filterContainer->addFilter(
     'username',
     // We can also add a regex pattern for the username format.
-    (new StringFilter())->setPattern('^[A-Za-z0-9_\-]{3,24}$')
+    (new StringFilter())->setPattern('\A[A-Za-z0-9_\-]{3,24}\z')
 );
 
 try {
@@ -73,7 +73,7 @@ try {
     
     // ... proceed to execute the query safely.
 
-} catch (\TypeError $ex) {
+} catch (\ParagonIE\Ionizer\InvalidDataException|\TypeError $ex) {
     // 4. Handle invalid input.
     // The input did not match our filter rules.
     // Log the error and return an appropriate HTTP response (e.g., 400 Bad Request).

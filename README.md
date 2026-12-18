@@ -45,7 +45,7 @@ use ParagonIE\Ionizer\Filter\{
 $ic = new GeneralFilterContainer();
 $ic->addFilter(
         'username',
-        (new StringFilter())->setPattern('^[A-Za-z0-9_\-]{3,24}$')
+        (new StringFilter())->setPattern('\A[A-Za-z0-9_\-]{3,24}\z')
     )
     ->addFilter('passphrase', new StringFilter())
     ->addFilter(
@@ -57,7 +57,7 @@ $ic->addFilter(
 try {
     // $post passed all of our filters.
     $post = $ic($_POST);
-} catch (\TypeError $ex) {
+} catch (\ParagonIE\Ionizer\InvalidDataException|\TypeError $ex) {
     // Invalid data provided.
 }
 ```
